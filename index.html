@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>K-Auto Global Hub</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap"
+        rel="stylesheet">
+</head>
+
+<body>
+    <header>
+        <div class="logo">🚘 K-Auto Global Hub</div>
+        <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="차량명 검색 (Enter to Search)">
+        </div>
+        <div class="lang-selector">
+            <select id="langSelect">
+                <option value="en">🇺🇸 English</option>
+                <option value="ko">🇰🇷 한국어</option>
+                <option value="ru">🇷🇺 Русский</option>
+                <option value="ar">🇸🇦 العربية</option>
+                <option value="es">🇪🇸 Español</option>
+                <option value="sq">🇦🇱 Shqip</option>
+            </select>
+        </div>
+    </header>
+
+    <main class="gallery-container">
+        <aside class="sidebar">
+            <h3>상세 필터 (Detailed Filter)</h3>
+
+            <div class="filter-group">
+                <label>제조사 (Maker)</label>
+                <select id="makerSelect">
+                    <option value="">All Makers</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label>모델 (Model)</label>
+                <select id="modelSelect">
+                    <option value="">All Models</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label>연식 (Year Range)</label>
+                <div class="range-inputs">
+                    <input type="number" id="minYear" placeholder="2015">
+                    <span>~</span>
+                    <input type="number" id="maxYear" placeholder="2024">
+                </div>
+            </div>
+
+            <div class="filter-group">
+                <label>유종 (Fuel Type)</label>
+                <select id="fuelSelect">
+                    <option value="">All Fuels</option>
+                    <option value="Gasoline">Gasoline</option>
+                    <option value="Diesel">Diesel</option>
+                    <option value="Hybrid">Hybrid</option>
+                    <option value="Electric">Electric</option>
+                    <option value="LPG">LPG</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label>주행거리 (Mileage km)</label>
+                <div class="range-inputs">
+                    <input type="number" id="minMileage" placeholder="Min">
+                    <span>~</span>
+                    <input type="number" id="maxMileage" placeholder="Max">
+                </div>
+            </div>
+
+            <div class="filter-group">
+                <label>가격 (Price USD)</label>
+                <div class="range-inputs">
+                    <input type="number" id="minPrice" placeholder="Min $">
+                    <span>~</span>
+                    <input type="number" id="maxPrice" placeholder="Max $">
+                </div>
+            </div>
+
+            <button id="resetFilters"
+                style="width:100%; padding:10px; margin-top:10px; cursor:pointer; background:#eee; border:1px solid #ccc;">필터
+                초기화 (Reset)</button>
+        </aside>
+
+        <section class="content-area">
+            <div class="controls">
+                <span id="resultCount">0개의 매물</span>
+                <select id="sortSelect">
+                    <option value="default">기본 정렬</option>
+                    <option value="price_asc">가격 낮은순</option>
+                    <option value="price_desc">가격 높은순</option>
+                    <option value="mileage_asc">주행거리 짧은순</option>
+                </select>
+            </div>
+            <div id="carGrid" class="car-grid">
+                <!-- Cards will be injected here -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Detail Modal -->
+    <div id="carModal" class="modal-overlay">
+        <div class="modal-content">
+            <button class="modal-close">&times;</button>
+
+            <div class="modal-body">
+                <!-- Top Section: Images & Basic Info -->
+                <div class="modal-top">
+                    <!-- Left: Images -->
+                    <div class="modal-gallery">
+                        <div class="main-image-frame">
+                            <img id="modalMainImg" src="" alt="Vehicle Main">
+                        </div>
+                        <div class="thumb-grid" id="modalThumbGrid">
+                            <!-- Thumbnails injected here -->
+                        </div>
+                    </div>
+
+                    <!-- Right: Basic Info -->
+                    <div class="modal-basic-info">
+                        <h2 id="modalTitle">Car Name</h2>
+                        <p id="modalTrim" class="modal-trim">Trim Info</p>
+                        <hr>
+                        <div class="modal-price-box">
+                            <span id="modalPrice">$0</span>
+                            <span class="update-date">2026-02-04 update</span>
+                        </div>
+                        <div class="action-buttons"
+                            style="display: flex; flex-direction: column; gap: 10px; margin-top: 20px;">
+                            <button class="inquiry-btn"
+                                style="width: 100%; padding: 15px; background: black; color: white; border: none; font-weight: bold; cursor: pointer; border-radius: 4px;">✉
+                                INQUIRY</button>
+                            <a id="btnViewOriginal" href="#" target="_blank" class="view-original-btn"
+                                style="width: 100%; padding: 15px; background: #555; color: white; border: none; font-weight: bold; text-align: center; text-decoration: none; display: block; box-sizing: border-box; border-radius: 4px;">🔗
+                                VIEW ORIGINAL</a>
+                        </div>
+                        <!-- Social icons removed -->
+                    </div>
+                </div>
+
+                <!-- Bottom Section: Vehicle Info -->
+                <div class="modal-details">
+                    <h3>Vehicle Info</h3>
+
+                    <!-- Icons Row -->
+                    <div class="specs-icons">
+                        <div class="spec-item">
+                            <span class="icon">📅</span>
+                            <span class="label">Year</span>
+                            <strong id="specYear">-</strong>
+                        </div>
+                        <div class="spec-item">
+                            <span class="icon">🚗</span>
+                            <span class="label">Mileage</span>
+                            <strong id="specMileage">-</strong>
+                        </div>
+                        <div class="spec-item">
+                            <span class="icon">⛽</span>
+                            <span class="label">Fuel</span>
+                            <strong id="specFuel">-</strong>
+                        </div>
+                        <div class="spec-item">
+                            <span class="icon">⚙️</span>
+                            <span class="label">Trans</span>
+                            <strong id="specTrans">Automatic</strong>
+                        </div>
+                        <div class="spec-item">
+                            <span class="icon">🔧</span>
+                            <span class="label">Engine</span>
+                            <strong id="specEngine">-</strong>
+                        </div>
+                    </div>
+
+                    <!-- Detailed Table -->
+                    <table class="detail-table">
+                        <tr>
+                            <th>No</th>
+                            <td id="tblId" colspan="3">-</td>
+                        </tr>
+                        <tr>
+                            <th>Make</th>
+                            <td id="tblMake">-</td>
+                            <th>Engine Size</th>
+                            <td id="tblEngine">-</td>
+                        </tr>
+                        <tr>
+                            <th>Model</th>
+                            <td id="tblModel">-</td>
+                            <th>Fuel</th>
+                            <td id="tblFuel">-</td>
+                        </tr>
+                        <tr>
+                            <th>Trim</th>
+                            <td id="tblTrim">-</td>
+                            <th>Drive</th>
+                            <td id="tblDrive">-</td>
+                        </tr>
+                        <tr>
+                            <th>Reg. Date</th>
+                            <td id="tblRegDate">-</td>
+                            <th>Transmission</th>
+                            <td id="tblTrans">Automatic</td>
+                        </tr>
+                        <tr>
+                            <th>Ext. Color</th>
+                            <td id="tblColor">-</td>
+                            <th>Dimension</th>
+                            <td id="tblDim">-</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="brand_models.js"></script>
+    <script src="data.js"></script>
+    <script src="app.js?v=4"></script>
+</body>
+
+</html>

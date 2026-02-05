@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <script>
+        if (!sessionStorage.getItem('admin_auth')) {
+            window.location.replace('login.html');
+        }
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>관리자 패널 - 다중 선택 모드</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap"
+        rel="stylesheet">
+    <style>
+        body {
+            background-color: #f5f6f7;
+        }
+
+        .admin-wrap {
+            max-width: 1000px;
+            margin: 2rem auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .filter-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-tabs {
+            display: flex;
+            background: #eee;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .tab {
+            padding: 1rem 2rem;
+            cursor: pointer;
+            font-weight: 700;
+            color: #666;
+            transition: all 0.2s;
+            border-right: 1px solid #ddd;
+        }
+
+        .tab.active {
+            background: white;
+            color: var(--accent-color);
+            border-bottom: 3px solid var(--accent-color);
+        }
+
+        .filter-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            height: 450px;
+        }
+
+        .filter-column {
+            padding: 1.5rem;
+            border-right: 1px solid #f0f0f0;
+            overflow-y: auto;
+        }
+
+        .column-title {
+            font-size: 0.9rem;
+            color: #888;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #eee;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .list-item {
+            padding: 0.8rem 1rem;
+            cursor: pointer;
+            border-radius: 6px;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: background 0.2s;
+        }
+
+        .list-item:hover {
+            background: #f8f9fa;
+        }
+
+        .list-item.selected {
+            background: #fff8e1;
+            color: #f39c12;
+            font-weight: 700;
+        }
+
+        /* Checkbox Style */
+        .checkbox {
+            width: 18px;
+            height: 18px;
+            border: 2px solid #ccc;
+            border-radius: 3px;
+            display: inline-block;
+            position: relative;
+        }
+
+        .selected .checkbox {
+            background: #f39c12;
+            border-color: #f39c12;
+        }
+
+        .selected .checkbox:after {
+            content: '✓';
+            color: white;
+            position: absolute;
+            left: 2px;
+            top: -2px;
+            font-size: 14px;
+        }
+
+        .bottom-action {
+            padding: 2rem;
+            background: white;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+        }
+
+        .cmd-display {
+            background: #2c3e50;
+            color: #f1c40f;
+            padding: 1.2rem;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 1rem;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            word-break: break-all;
+        }
+
+        .btn-copy {
+            background: #27ae60;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+            margin-left: 10px;
+        }
+
+        .btn-copy:hover {
+            background: #219150;
+        }
+
+        .tag-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .tag {
+            background: #e1f5fe;
+            color: #039be5;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .tag .close {
+            cursor: pointer;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="logo">🛠️ KB-Style Admin (Multi-Select)</div>
+        <nav>
+            <a href="index.html" style="color: white; text-decoration: none;">갤러리 이동</a>
+        </nav>
+    </header>
+
+    <div class="admin-wrap">
+        <div class="filter-card">
+            <div class="filter-tabs">
+                <div class="tab active" data-type="domestic">국산차</div>
+                <div class="tab" data-type="imported">수입차</div>
+            </div>
+            <div class="filter-content">
+                <div class="filter-column">
+                    <div class="column-title">
+                        <span>제조사 (다중 선택 가능)</span>
+                        <button id="clearMakers" class="btn-copy"
+                            style="background: #95a5a6; padding: 2px 8px; font-size: 0.75rem;">전체 해제</button>
+                    </div>
+                    <div id="makerList"></div>
+                </div>
+                <div class="filter-column">
+                    <div class="column-title">
+                        <span>모델 (다중 선택 가능)</span>
+                        <button id="clearModels" class="btn-copy"
+                            style="background: #95a5a6; padding: 2px 8px; font-size: 0.75rem;">전체 해제</button>
+                    </div>
+                    <div id="modelList">
+                        <div class="list-item" style="color: #ccc; cursor: default;">제조사를 선택하세요</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bottom-action">
+            <h3>환경 설정 (Settings)</h3>
+            <div
+                style="display: flex; gap: 10px; align-items: center; margin-bottom: 1rem; background: #f8f9fa; padding: 1rem; border-radius: 8px;">
+                <label>환율 (KRW/USD):</label>
+                <input type="number" id="exchangeRateInput" value="1400"
+                    style="padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px; width: 100px;">
+                <button id="saveSettingsBtn" class="btn-copy" style="background: #34495e;">설정 저장</button>
+            </div>
+
+            <h3>선택된 항목</h3>
+            <div class="tag-container" id="selectionTags"></div>
+
+            <h3>실행 명령어</h3>
+            <div class="command-box">
+                <div id="cmdText" style="margin-bottom: 10px;">node crawler.js</div>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn" id="copyBtn" style="background: #444; flex: 1;">명령어 복사</button>
+                    <button class="btn" id="viewLogBtn" style="background: #e67e22; flex: 1;">📝 로그 보기</button>
+                    <button class="btn" id="runBtn" style="background: #2563eb; flex: 1; font-weight: bold;">데이터 가져오기
+                        (실행)</button>
+                </div>
+                <div id="statusLog"
+                    style="margin-top: 15px; background: #000; color: #0f0; padding: 10px; border-radius: 4px; font-family: monospace; font-size: 12px; max-height: 200px; overflow-y: auto; display: none;">
+                    로그를 기다리는 중...
+                </div>
+            </div>
+
+            <div style="background: #fffde7; padding: 1rem; border-radius: 8px; font-size: 0.85rem;">
+                <strong>💡 참고:</strong> 여러 항목을 선택하면 콤마(,)로 구분된 명령어가 생성됩니다.<br>
+                크롤러가 콤마를 인식하여 순차적으로 모든 차량을 수집합니다.
+            </div>
+        </div>
+    </div>
+
+    <script src="brand_models.js"></script>
+    <script>
+        // Use the dynamically crawled data or fallback
+        const modelsByMakerFull = (typeof BRAND_MODELS_DATA !== 'undefined') ? BRAND_MODELS_DATA : { domestic: {}, imported: {} };
+
+        let selectedMakers = new Set();
+        let selectedModels = new Set();
+        let currentTab = "domestic";
+
+        const makerListDiv = document.getElementById('makerList');
+        const modelListDiv = document.getElementById('modelList');
+        const cmdText = document.getElementById('cmdText');
+        const tagContainer = document.getElementById('selectionTags');
+
+        function updateUI() {
+            // Update Command
+            let cmd = "node crawler.js";
+            if (selectedMakers.size > 0) {
+                const makersStr = Array.from(selectedMakers).join(',');
+                cmd += ` "${makersStr}"`;
+
+                if (selectedModels.size > 0) {
+                    const modelsStr = Array.from(selectedModels).join(',');
+                    cmd += ` "${modelsStr}"`;
+                }
+            }
+            cmdText.innerText = cmd;
+
+            // Update Tags
+            tagContainer.innerHTML = "";
+            [...selectedMakers].forEach(m => addTag(m, 'maker'));
+            [...selectedModels].forEach(m => addTag(m, 'model'));
+        }
+
+        function addTag(text, type) {
+            const tag = document.createElement('div');
+            tag.className = 'tag';
+            tag.innerHTML = `${text} <span class="close">×</span>`;
+            tag.querySelector('.close').onclick = () => {
+                if (type === 'maker') {
+                    selectedMakers.delete(text);
+                } else {
+                    selectedModels.delete(text);
+                }
+                refreshListStyles();
+                updateUI();
+            };
+            tagContainer.appendChild(tag);
+        }
+
+        function refreshListStyles() {
+            document.querySelectorAll('.list-item').forEach(item => {
+                const val = item.dataset.value;
+                if (selectedMakers.has(val) || selectedModels.has(val)) {
+                    item.classList.add('selected');
+                } else {
+                    item.classList.remove('selected');
+                }
+            });
+        }
+
+        function renderMakers(type) {
+            const makersMap = modelsByMakerFull[type] || {};
+            const list = Object.keys(makersMap);
+
+            if (list.length === 0) {
+                makerListDiv.innerHTML = '<div class="list-item" style="color: #666; cursor: default;">데이터 수집 중이거나 정보가 없습니다.</div>';
+            } else {
+                makerListDiv.innerHTML = list.map(m => `
+                    <div class="list-item ${selectedMakers.has(m) ? 'selected' : ''}" data-value="${m}">
+                        <span class="checkbox"></span> ${m}
+                    </div>
+                `).join('');
+            }
+            renderModels();
+        }
+
+        function renderModels() {
+            if (selectedMakers.size === 0) {
+                modelListDiv.innerHTML = '<div class="list-item" style="color: #ccc; cursor: default;">제조사를 선택하세요</div>';
+                return;
+            }
+
+            let allModels = [];
+            selectedMakers.forEach(maker => {
+                // Check domestic and imported for the maker
+                const makerObj = modelsByMakerFull.domestic[maker] || modelsByMakerFull.imported[maker];
+                if (makerObj && makerObj.models) {
+                    // Extract model names from the object array
+                    const mNames = makerObj.models.map(m => m.name);
+                    allModels = allModels.concat(mNames);
+                }
+            });
+
+            // Unique models
+            allModels = [...new Set(allModels)].sort();
+
+            if (allModels.length === 0) {
+                modelListDiv.innerHTML = '<div class="list-item" style="color: #ccc; cursor: default;">선택된 제조사의 모델 정보가 없습니다.</div>';
+            } else {
+                modelListDiv.innerHTML = allModels.map(m => `
+                    <div class="list-item ${selectedModels.has(m) ? 'selected' : ''}" data-value="${m}">
+                        <span class="checkbox"></span> ${m}
+                    </div>
+                `).join('');
+            }
+        }
+
+        // Tab events
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                currentTab = tab.dataset.type;
+                renderMakers(currentTab);
+            });
+        });
+
+        // Click events using delegation
+        makerListDiv.addEventListener('click', (e) => {
+            const item = e.target.closest('.list-item');
+            if (!item || !item.dataset.value) return;
+            const val = item.dataset.value;
+
+            if (selectedMakers.has(val)) selectedMakers.delete(val);
+            else selectedMakers.add(val);
+
+            item.classList.toggle('selected');
+            renderModels();
+            updateUI();
+        });
+
+        modelListDiv.addEventListener('click', (e) => {
+            const item = e.target.closest('.list-item');
+            if (!item || !item.dataset.value) return;
+            const val = item.dataset.value;
+
+            if (selectedModels.has(val)) selectedModels.delete(val);
+            else selectedModels.add(val);
+
+            item.classList.toggle('selected');
+            updateUI();
+        });
+
+        document.getElementById('viewLogBtn').addEventListener('click', async () => {
+            const logDiv = document.getElementById('statusLog');
+            logDiv.style.display = 'block';
+            logDiv.innerText = '📜 저장된 로그를 불러오는 중...';
+
+            try {
+                const res = await fetch('/api/logs');
+                const data = await res.json();
+                logDiv.innerText = data.logs || '로그가 비어있습니다.';
+                logDiv.scrollTop = logDiv.scrollHeight;
+            } catch (e) {
+                logDiv.innerText = '로그 불러오기 실패: ' + e.message;
+            }
+        });
+
+        document.getElementById('runBtn').addEventListener('click', async () => {
+            const makers = Array.from(selectedMakers).join(',');
+            const models = Array.from(selectedModels).join(',');
+
+            if (!makers) {
+                alert('제조사를 하나 이상 선택해주세요.');
+                return;
+            }
+
+            const logDiv = document.getElementById('statusLog');
+            const runBtn = document.getElementById('runBtn');
+
+            logDiv.style.display = 'block';
+            logDiv.innerText = '🚀 크롤링을 시작합니다...\n';
+            runBtn.disabled = true;
+            runBtn.style.opacity = '0.5';
+            runBtn.innerText = '크롤링 중...';
+
+            try {
+                const response = await fetch('/api/run-crawler', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ makers, models })
+                });
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    const text = decoder.decode(value);
+                    logDiv.innerText += text;
+                    logDiv.scrollTop = logDiv.scrollHeight;
+
+                    // Check for result
+                    if (text.includes('[RESULT]')) {
+                        const match = text.match(/총 (\d+)개/);
+                        if (match) {
+                            setTimeout(() => alert(`크롤링 완료! ${match[1]}개의 매물이 수집되었습니다.`), 100);
+                        } else {
+                            setTimeout(() => alert('크롤링 완료! (수집된 매물이 없습니다)'), 100);
+                        }
+                    }
+                }
+
+                alert('크롤링이 완료되었습니다!');
+            } catch (e) {
+                logDiv.innerText += `\n❌ 에러 발생: ${e.message}`;
+            } finally {
+                runBtn.disabled = false;
+                runBtn.style.opacity = '1';
+                runBtn.innerText = '데이터 가져오기 (실행)';
+            }
+        });
+
+        document.getElementById('copyBtn').addEventListener('click', () => {
+            navigator.clipboard.writeText(cmdText.innerText).then(() => {
+                alert('명령어가 복사되었습니다!');
+            });
+        });
+
+        document.getElementById('clearMakers').onclick = () => {
+            selectedMakers.clear();
+            selectedModels.clear();
+            renderMakers(currentTab);
+            updateUI();
+        };
+
+        document.getElementById('clearModels').onclick = () => {
+            selectedModels.clear();
+            renderModels();
+            updateUI();
+        };
+
+        // Load Settings
+        async function loadSettings() {
+            try {
+                const res = await fetch('/api/settings');
+                const data = await res.json();
+                if (data.exchangeRate) {
+                    document.getElementById('exchangeRateInput').value = data.exchangeRate;
+                }
+            } catch (e) {
+                console.error("Failed to load settings", e);
+            }
+        }
+
+        document.getElementById('saveSettingsBtn').onclick = async () => {
+            const rate = document.getElementById('exchangeRateInput').value;
+            try {
+                await fetch('/api/settings', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ exchangeRate: rate })
+                });
+                alert('설정이 저장되었습니다.');
+            } catch (e) {
+                alert('저장 실패: ' + e.message);
+            }
+        };
+
+        // Init
+        setTimeout(() => {
+            renderMakers('domestic');
+            loadSettings();
+        }, 500);
+    </script>
+</body>
+
+</html>
